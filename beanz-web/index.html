@@ -1,17 +1,11 @@
 <!--
-  BEANZ — TikTok Playable Game
-  ─────────────────────────────
-  Submission instructions:
-
-  1. Register at developers.tiktok.com and create a Playable ad.
-  2. Replace the TIKTOK stub hooks in the JS below with real SDK calls:
-     - TIKTOK.ready()     → window.TikTokPlayable.ready()
-     - TIKTOK.gameStart() → report game start event
-     - TIKTOK.gameOver()  → report final score for sharing
-     - TIKTOK.getUser()   → retrieve TikTok user identity
-  3. Check bundle size:  du -sh beanz-web/   (must be under 5 MB)
-  4. Zip for submission: cd beanz-web && zip -r ../beanz-playable.zip .
-  5. Upload the zip in the TikTok Playable dashboard.
+  BEANZ — TikTok Mini Game
+  ────────────────────────
+  Development:
+  1. Register at developers.tiktok.com as a Mini Program developer.
+  2. Enable IAA (In-App Ads) in the Developer Portal.
+  3. Configure revisit rewards via the server-side API.
+  4. Export and upload via the Mini Games developer dashboard.
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -66,20 +60,19 @@
   <div id="grid-container"></div>
 </div>
 <script>
-// ── TikTok SDK Hooks ──────────────────────────────────────────
-var TIKTOK = {
-  ready: function() {
-    if (window.TikTokPlayable) window.TikTokPlayable.ready();
+// ── TikTok Mini Games SDK ─────────────────────────────────────
+var MiniGame = {
+  canUse: function(api) {
+    return typeof TTMinis !== 'undefined'
+      && TTMinis.game
+      && typeof TTMinis.game.canIUse === 'function'
+      && TTMinis.game.canIUse(api);
   },
-  gameStart: function() {
-    if (window.TikTokPlayable) window.TikTokPlayable.reportGameStart();
+  onShow: function(cb) {
+    if (this.canUse('onShow')) TTMinis.game.onShow(cb);
   },
-  gameOver: function(score, wave) {
-    if (window.TikTokPlayable) window.TikTokPlayable.reportGameOver({ score: score });
-  },
-  getUser: function() {
-    if (window.TikTokPlayable) return window.TikTokPlayable.getUserInfo();
-    return null;
+  onHide: function(cb) {
+    if (this.canUse('onHide')) TTMinis.game.onHide(cb);
   },
 };
 
@@ -175,7 +168,6 @@ function startGame() {
   initWave(1);
   gameState.phase = 'playing';
   startTimer();
-  TIKTOK.gameStart();
 }
 
 // ── Self Tests ────────────────────────────────────────────────
@@ -319,7 +311,6 @@ function startTimer() {
         gameState.phase = 'wave-complete';
       } else {
         gameState.phase = 'game-over';
-        TIKTOK.gameOver(gameState.score, gameState.wave);
       }
       return;
     }
@@ -606,7 +597,6 @@ function gameLoop() {
 // ── Boot ──────────────────────────────────────────────────────
 loadAssets().then(function(loaded) {
   assets = loaded;
-  TIKTOK.ready();
   gameLoop();
 });
 </script>
