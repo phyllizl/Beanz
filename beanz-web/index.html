@@ -112,10 +112,12 @@ function initWave(w) {
 }
 
 function startGame() {
+  clearTimers();
   gameState.score = 0;
   gameState.wave = 1;
   initWave(1);
   gameState.phase = 'playing';
+  startTimer();
 }
 
 // ── Self Tests ────────────────────────────────────────────────
@@ -224,8 +226,60 @@ function removeMagic() {
   }
 }
 
+function applyMagic() {
+  var config = getWaveConfig(gameState.wave);
+  var candidates = [];
+  for (var i = 0; i < gameState.grid.length; i++) {
+    var c = gameState.grid[i];
+    if (!c.tapped && c.type !== 'magic') candidates.push(i);
+  }
+  shuffle(candidates);
+  var count = Math.min(config.magicCount, candidates.length);
+  for (var j = 0; j < count; j++) {
+    var cell = gameState.grid[candidates[j]];
+    cell.originalType = cell.type;
+    cell.type = 'magic';
+  }
+}
+
+function startTimer() {
+  clearTimers();
+  timerInterval = setInterval(function() {
+    gameState.timeLeft -= 1;
+
+    if (gameState.timeLeft <= 0) {
+      clearTimers();
+      removeMagic();
+      var needed = Math.ceil(gameState.totalGreens * GREEN_THRESHOLD);
+      if (gameState.greensTapped >= needed) {
+        gameState.phase = 'wave-complete';
+      } else {
+        gameState.phase = 'game-over';
+      }
+      return;
+    }
+
+    if (gameState.timeLeft % MAGIC_INTERVAL === 0 && gameState.timeLeft > 0) {
+      applyMagic();
+      magicTimeout = setTimeout(removeMagic, MAGIC_VISIBLE_DURATION);
+    }
+  }, 1000);
+}
+
+function nextWave() {
+  if (gameState.phase !== 'wave-complete') return;
+  gameState.wave += 1;
+  clearTimers();
+  initWave(gameState.wave);
+  gameState.phase = 'playing';
+  startTimer();
+}
+
 // ── Input ─────────────────────────────────────────────────────
 function handleTap(canvasX, canvasY) {
+  if (gameState.phase === 'splash') { startGame(); return; }
+  if (gameState.phase === 'wave-complete') { nextWave(); return; }
+  if (gameState.phase === 'game-over') { startGame(); return; }
   if (gameState.phase !== 'playing') return;
 
   var layout = getGridLayout();
