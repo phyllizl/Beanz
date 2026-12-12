@@ -472,31 +472,31 @@ function renderHUD() {
   var met = gameState.greensTapped >= needed;
 
   ctx.fillStyle = '#FFFF00';
-  ctx.font = 'bold 36px sans-serif';
+  ctx.font = 'bold 28px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('BEANZ', w / 2, 40);
+  ctx.fillText('BEANZ', w / 2, 24);
 
   if (gameState.phase === 'playing') {
     ctx.fillStyle = '#FFFF00';
-    ctx.font = 'bold 18px sans-serif';
+    ctx.font = 'bold 16px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('WAVE ' + gameState.wave, 16, 75);
+    ctx.fillText('WAVE ' + gameState.wave, 16, 56);
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 40px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('' + gameState.timeLeft, w / 2, 95);
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 18px sans-serif';
+    ctx.font = 'bold 16px sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText('SCORE: ' + gameState.score, w - 16, 75);
+    ctx.fillText('SCORE: ' + gameState.score, w - 16, 56);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 36px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('' + gameState.timeLeft, w / 2, 90);
 
     ctx.fillStyle = met ? '#00FF00' : '#FF6666';
     ctx.font = 'bold 14px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(gameState.greensTapped + '/' + needed + ' GREENS', w / 2, 135);
+    ctx.fillText(gameState.greensTapped + '/' + needed + ' GREENS', w / 2, 120);
   }
 }
 
