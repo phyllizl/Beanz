@@ -205,6 +205,81 @@ function loadAssets() {
   });
 }
 
+// ── Timers ────────────────────────────────────────────────────
+var timerInterval = null;
+var magicTimeout = null;
+
+function clearTimers() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (magicTimeout) { clearTimeout(magicTimeout); magicTimeout = null; }
+}
+
+function removeMagic() {
+  for (var i = 0; i < gameState.grid.length; i++) {
+    var c = gameState.grid[i];
+    if (c.type === 'magic' && c.originalType) {
+      c.type = c.originalType;
+      c.originalType = undefined;
+    }
+  }
+}
+
+// ── Input ─────────────────────────────────────────────────────
+function handleTap(canvasX, canvasY) {
+  if (gameState.phase !== 'playing') return;
+
+  var layout = getGridLayout();
+  var gridSize = getWaveConfig(gameState.wave).gridSize;
+  var col = Math.floor((canvasX - layout.offsetX) / layout.cellSize);
+  var row = Math.floor((canvasY - layout.offsetY) / layout.cellSize);
+
+  if (col < 0 || col >= gridSize || row < 0 || row >= gridSize) return;
+
+  var index = row * gridSize + col;
+  if (index < 0 || index >= gameState.grid.length) return;
+
+  var cell = gameState.grid[index];
+  if (cell.tapped) return;
+
+  cell.tapped = true;
+
+  if (cell.type === 'green') {
+    gameState.score += POINTS.green;
+    gameState.waveScore += POINTS.green;
+    gameState.greensTapped += 1;
+    if (gameState.greensTapped >= gameState.totalGreens) {
+      clearTimers();
+      removeMagic();
+      gameState.phase = 'wave-complete';
+    }
+  } else if (cell.type === 'red') {
+    gameState.score += POINTS.red;
+    gameState.waveScore += POINTS.red;
+    setTimeout(function() { cell.tapped = false; }, 500);
+  } else if (cell.type === 'magic') {
+    gameState.score += POINTS.magic;
+    gameState.waveScore += POINTS.magic;
+  }
+
+  shuffle(gameState.grid);
+}
+
+canvas.addEventListener('touchstart', function(e) {
+  e.preventDefault();
+  var touch = e.touches[0];
+  var rect = canvas.getBoundingClientRect();
+  var x = touch.clientX - rect.left;
+  var y = touch.clientY - rect.top;
+  handleTap(x, y);
+}, { passive: false });
+
+canvas.addEventListener('click', function(e) {
+  var rect = canvas.getBoundingClientRect();
+  var x = e.clientX - rect.left;
+  var y = e.clientY - rect.top;
+  handleTap(x, y);
+});
+
 // ── Renderer ──────────────────────────────────────────────────
 function getGridLayout() {
   var w = Math.min(window.innerWidth, 500);
