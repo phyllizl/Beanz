@@ -405,6 +405,76 @@ function renderGrid() {
   }
 }
 
+function renderOverlay() {
+  var w = Math.min(window.innerWidth, 500);
+  var h = window.innerHeight;
+  var pulse = Math.sin(Date.now() / 500) * 0.3 + 0.7;
+  var centerY = h * 0.45;
+
+  if (gameState.phase === 'splash') {
+    ctx.fillStyle = 'rgba(0,0,0,0.85)';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#FFFF00';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('BEANZ', w / 2, h * 0.4);
+
+    ctx.fillStyle = 'rgba(255,255,255,' + pulse + ')';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('TAP TO PLAY', w / 2, h * 0.55);
+  }
+
+  if (gameState.phase === 'wave-complete') {
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillRect(0, 120, w, h - 120);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.fillStyle = '#00FF00';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('WAVE ' + gameState.wave + ' COMPLETE!', w / 2, centerY - 40);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText('WAVE SCORE: ' + gameState.waveScore, w / 2, centerY);
+
+    ctx.fillStyle = '#FFFF00';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('TOTAL: ' + gameState.score, w / 2, centerY + 35);
+
+    ctx.fillStyle = 'rgba(255,255,255,' + pulse + ')';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('TAP FOR NEXT WAVE', w / 2, centerY + 75);
+  }
+
+  if (gameState.phase === 'game-over') {
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillRect(0, 120, w, h - 120);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.fillStyle = '#FF4444';
+    ctx.font = 'bold 36px sans-serif';
+    ctx.fillText('GAME OVER', w / 2, centerY - 40);
+
+    ctx.fillStyle = '#FFFF00';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText('WAVE ' + gameState.wave, w / 2, centerY);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('FINAL SCORE: ' + gameState.score, w / 2, centerY + 35);
+
+    ctx.fillStyle = 'rgba(255,255,255,' + pulse + ')';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('TAP TO PLAY AGAIN', w / 2, centerY + 75);
+  }
+}
+
 function render() {
   var w = Math.min(window.innerWidth, 500);
   var h = window.innerHeight;
@@ -416,6 +486,8 @@ function render() {
   if (gameState.grid.length > 0) {
     renderGrid();
   }
+
+  renderOverlay();
 }
 
 function gameLoop() {
