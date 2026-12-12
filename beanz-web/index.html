@@ -76,6 +76,27 @@ var MiniGame = {
   },
 };
 
+function showRewardedAd(onReward, onSkip) {
+  if (!MiniGame.canUse('createRewardedVideoAd')) {
+    if (onSkip) onSkip();
+    return;
+  }
+  var ad = TTMinis.game.createRewardedVideoAd();
+  ad.onClose(function(res) {
+    if (res && res.isEnded) { onReward(); }
+    else { if (onSkip) onSkip(); }
+  });
+  ad.onError(function() { if (onSkip) onSkip(); });
+  ad.show();
+}
+
+function continueFromAd() {
+  initWave(gameState.wave);
+  gameState.adContinueUsed = true;
+  gameState.phase = 'playing';
+  startTimer();
+}
+
 // ── Canvas Setup ──────────────────────────────────────────────
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -151,6 +172,7 @@ var gameState = {
   timeLeft: 0,
   greensTapped: 0,
   totalGreens: 0,
+  adContinueUsed: false,
 };
 
 function initWave(w) {
@@ -165,6 +187,7 @@ function startGame() {
   clearTimers();
   gameState.score = 0;
   gameState.wave = 1;
+  gameState.adContinueUsed = false;
   initWave(1);
   gameState.phase = 'playing';
   startTimer();
@@ -335,7 +358,15 @@ function nextWave() {
 function handleTap(canvasX, canvasY) {
   if (gameState.phase === 'splash') { startGame(); return; }
   if (gameState.phase === 'wave-complete') { nextWave(); return; }
-  if (gameState.phase === 'game-over') { startGame(); return; }
+  if (gameState.phase === 'game-over') {
+    var centerY = window.innerHeight * 0.45;
+    if (canvasY < centerY + 50 && !gameState.adContinueUsed && MiniGame.canUse('createRewardedVideoAd')) {
+      showRewardedAd(continueFromAd, startGame);
+    } else {
+      startGame();
+    }
+    return;
+  }
   if (gameState.phase !== 'playing') return;
 
   var layout = getGridLayout();
@@ -571,6 +602,12 @@ function renderOverlay() {
     ctx.fillStyle = 'rgba(255,255,255,' + pulse + ')';
     ctx.font = 'bold 18px sans-serif';
     ctx.fillText('TAP TO PLAY AGAIN', w / 2, centerY + 75);
+
+    if (!gameState.adContinueUsed && MiniGame.canUse('createRewardedVideoAd')) {
+      ctx.fillStyle = 'rgba(0,255,0,' + pulse + ')';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('WATCH AD TO CONTINUE', w / 2, centerY + 110);
+    }
   }
 }
 
