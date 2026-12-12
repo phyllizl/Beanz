@@ -1,3 +1,18 @@
+<!--
+  BEANZ — TikTok Playable Game
+  ─────────────────────────────
+  Submission instructions:
+
+  1. Register at developers.tiktok.com and create a Playable ad.
+  2. Replace the TIKTOK stub hooks in the JS below with real SDK calls:
+     - TIKTOK.ready()     → window.TikTokPlayable.ready()
+     - TIKTOK.gameStart() → report game start event
+     - TIKTOK.gameOver()  → report final score for sharing
+     - TIKTOK.getUser()   → retrieve TikTok user identity
+  3. Check bundle size:  du -sh beanz-web/   (must be under 5 MB)
+  4. Zip for submission: cd beanz-web && zip -r ../beanz-playable.zip .
+  5. Upload the zip in the TikTok Playable dashboard.
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -26,6 +41,14 @@
 <body>
 <canvas id="game"></canvas>
 <script>
+// ── TikTok SDK Hooks ──────────────────────────────────────────
+var TIKTOK = {
+  ready: function() { /* Replace: window.TikTokPlayable.ready() */ },
+  gameStart: function() { /* Replace: report game start event */ },
+  gameOver: function(score, wave) { /* Replace: report score for sharing */ },
+  getUser: function() { return null; /* Replace: return TikTok user identity */ },
+};
+
 // ── Canvas Setup ──────────────────────────────────────────────
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -118,6 +141,7 @@ function startGame() {
   initWave(1);
   gameState.phase = 'playing';
   startTimer();
+  TIKTOK.gameStart();
 }
 
 // ── Self Tests ────────────────────────────────────────────────
@@ -255,6 +279,7 @@ function startTimer() {
         gameState.phase = 'wave-complete';
       } else {
         gameState.phase = 'game-over';
+        TIKTOK.gameOver(gameState.score, gameState.wave);
       }
       return;
     }
@@ -498,6 +523,7 @@ function gameLoop() {
 // ── Boot ──────────────────────────────────────────────────────
 loadAssets().then(function(loaded) {
   assets = loaded;
+  TIKTOK.ready();
   gameLoop();
 });
 </script>
