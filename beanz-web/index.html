@@ -43,6 +43,111 @@ function resizeCanvas() {
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
 
+// ── Game Constants ────────────────────────────────────────────
+const BASE_TIMER = 12;
+const MIN_TIMER = 8;
+const MAX_GRID = 13;
+const MIN_GREEN_PERCENT = 24;
+const GREEN_THRESHOLD = 1.0;
+const MAGIC_INTERVAL = 5;
+const MAGIC_VISIBLE_DURATION = 2000;
+const POINTS = { green: 5, red: -3, magic: 8 };
+
+function getWaveConfig(wave) {
+  return {
+    gridSize: Math.min(MAX_GRID, wave + 4),
+    greenPercent: Math.max(MIN_GREEN_PERCENT, 42 - wave * 2),
+    magicCount: Math.ceil(wave / 2),
+  };
+}
+
+function getWaveTimer(wave) {
+  return Math.max(MIN_TIMER, BASE_TIMER - Math.floor((wave - 1) / 2));
+}
+
+// ── Grid Engine ───────────────────────────────────────────────
+function shuffle(array) {
+  for (var i = array.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = array[i];
+    array[i] = array[j];
+    array[j] = tmp;
+  }
+  return array;
+}
+
+function buildGrid(wave) {
+  var config = getWaveConfig(wave);
+  var total = config.gridSize * config.gridSize;
+  var numGreen = Math.floor((total / 100) * config.greenPercent);
+  var cells = [];
+  for (var i = 0; i < total; i++) {
+    cells.push({
+      id: 'cell-' + i,
+      type: i < numGreen ? 'green' : 'red',
+      tapped: false,
+    });
+  }
+  return shuffle(cells);
+}
+
+// ── Game State ────────────────────────────────────────────────
+var gameState = {
+  phase: 'splash',
+  grid: [],
+  score: 0,
+  waveScore: 0,
+  wave: 1,
+  timeLeft: 0,
+  greensTapped: 0,
+  totalGreens: 0,
+};
+
+function initWave(w) {
+  gameState.grid = buildGrid(w);
+  gameState.totalGreens = gameState.grid.filter(function(c) { return c.type === 'green'; }).length;
+  gameState.greensTapped = 0;
+  gameState.waveScore = 0;
+  gameState.timeLeft = getWaveTimer(w);
+}
+
+function startGame() {
+  gameState.score = 0;
+  gameState.wave = 1;
+  initWave(1);
+  gameState.phase = 'playing';
+}
+
+// ── Self Tests ────────────────────────────────────────────────
+function selfTestConstants() {
+  function eq(a, b, label) {
+    if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(label + ': got ' + JSON.stringify(a) + ', expected ' + JSON.stringify(b));
+  }
+  eq(getWaveConfig(1), { gridSize: 5, greenPercent: 40, magicCount: 1 }, 'waveConfig(1)');
+  eq(getWaveConfig(5), { gridSize: 9, greenPercent: 32, magicCount: 3 }, 'waveConfig(5)');
+  eq(getWaveConfig(9), { gridSize: 13, greenPercent: 24, magicCount: 5 }, 'waveConfig(9)');
+  eq(getWaveTimer(1), 12, 'waveTimer(1)');
+  eq(getWaveTimer(3), 11, 'waveTimer(3)');
+  eq(getWaveTimer(9), 8, 'waveTimer(9)');
+  console.log('Constants OK');
+}
+
+function selfTestGrid() {
+  var grid = buildGrid(1);
+  if (grid.length !== 25) throw new Error('Grid length: ' + grid.length);
+  var greens = grid.filter(function(c) { return c.type === 'green'; }).length;
+  var reds = grid.filter(function(c) { return c.type === 'red'; }).length;
+  if (greens !== 10) throw new Error('Green count: ' + greens);
+  if (reds !== 15) throw new Error('Red count: ' + reds);
+  if (grid.some(function(c) { return c.tapped; })) throw new Error('Some cells pre-tapped');
+  var ids = new Set(grid.map(function(c) { return c.id; }));
+  if (ids.size !== 25) throw new Error('Duplicate ids');
+  console.log('Grid OK');
+}
+
+selfTestConstants();
+selfTestGrid();
+
 // ── Asset Loader ──────────────────────────────────────────────
 const ASSET_MAP = {
   green:       'assets/greenbean_bounce.gif',
