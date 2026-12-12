@@ -225,6 +225,12 @@ function loadAssets() {
       };
       img.onerror = function() {
         console.error('Failed to load asset:', key, src);
+        result[key] = null;
+        loaded++;
+        if (loaded === entries.length) {
+          console.log('Assets loaded (some may have failed):', Object.keys(result));
+          resolve(result);
+        }
       };
       img.src = src;
     });
@@ -343,8 +349,11 @@ function handleTap(canvasX, canvasY) {
   shuffle(gameState.grid);
 }
 
+var lastTouchTime = 0;
+
 canvas.addEventListener('touchstart', function(e) {
   e.preventDefault();
+  lastTouchTime = Date.now();
   var touch = e.touches[0];
   var rect = canvas.getBoundingClientRect();
   var x = touch.clientX - rect.left;
@@ -353,6 +362,7 @@ canvas.addEventListener('touchstart', function(e) {
 }, { passive: false });
 
 canvas.addEventListener('click', function(e) {
+  if (Date.now() - lastTouchTime < 400) return;
   var rect = canvas.getBoundingClientRect();
   var x = e.clientX - rect.left;
   var y = e.clientY - rect.top;
