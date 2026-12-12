@@ -30,16 +30,36 @@
     width: 100vw;
     height: 100vh;
   }
-  canvas {
-    display: block;
+  .game-wrapper {
+    position: relative;
     max-width: 500px;
     width: 100%;
     height: 100%;
   }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #grid-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  #grid-container img {
+    position: absolute;
+    display: block;
+    pointer-events: none;
+  }
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
+<div class="game-wrapper">
+  <canvas id="game"></canvas>
+  <div id="grid-container"></div>
+</div>
 <script>
 // ── TikTok SDK Hooks ──────────────────────────────────────────
 var TIKTOK = {
@@ -380,13 +400,63 @@ function getGridLayout() {
   return { offsetX: offsetX, offsetY: offsetY, cellSize: cellSize, gridPx: gridPx };
 }
 
-function getSpriteForCell(cell) {
+function getSpriteUrl(cell) {
   if (cell.tapped) {
-    if (cell.type === 'green') return assets.greenTapped;
-    if (cell.type === 'red') return assets.redTapped;
-    if (cell.type === 'magic') return assets.magicTapped;
+    if (cell.type === 'green') return ASSET_MAP.greenTapped;
+    if (cell.type === 'red') return ASSET_MAP.redTapped;
+    if (cell.type === 'magic') return ASSET_MAP.magicTapped;
   }
-  return assets[cell.type];
+  return ASSET_MAP[cell.type];
+}
+
+// ── DOM Grid ──────────────────────────────────────────────────
+var gridContainer = document.getElementById('grid-container');
+var gridImgs = [];
+
+function syncGridDOM() {
+  var layout = getGridLayout();
+  var gridSize = getWaveConfig(gameState.wave).gridSize;
+  var total = gameState.grid.length;
+
+  while (gridImgs.length < total) {
+    var img = document.createElement('img');
+    gridContainer.appendChild(img);
+    gridImgs.push(img);
+  }
+  while (gridImgs.length > total) {
+    var removed = gridImgs.pop();
+    gridContainer.removeChild(removed);
+  }
+
+  for (var i = 0; i < total; i++) {
+    var cell = gameState.grid[i];
+    var row = Math.floor(i / gridSize);
+    var col = i % gridSize;
+    var el = gridImgs[i];
+    var url = getSpriteUrl(cell);
+
+    if (el._lastSrc !== url) {
+      el.src = url;
+      el._lastSrc = url;
+    }
+
+    var px = layout.offsetX + col * layout.cellSize;
+    var py = layout.offsetY + row * layout.cellSize;
+    var sz = layout.cellSize;
+
+    el.style.left = px + 'px';
+    el.style.top = py + 'px';
+    el.style.width = sz + 'px';
+    el.style.height = sz + 'px';
+  }
+
+  if (gameState.phase === 'wave-complete' || gameState.phase === 'game-over') {
+    gridContainer.style.opacity = '0.25';
+  } else if (gameState.phase === 'splash') {
+    gridContainer.style.opacity = '0';
+  } else {
+    gridContainer.style.opacity = '1';
+  }
 }
 
 function renderHUD() {
@@ -424,20 +494,7 @@ function renderHUD() {
 }
 
 function renderGrid() {
-  var layout = getGridLayout();
-  var gridSize = getWaveConfig(gameState.wave).gridSize;
-
-  for (var i = 0; i < gameState.grid.length; i++) {
-    var cell = gameState.grid[i];
-    var row = Math.floor(i / gridSize);
-    var col = i % gridSize;
-    var x = layout.offsetX + col * layout.cellSize;
-    var y = layout.offsetY + row * layout.cellSize;
-    var sprite = getSpriteForCell(cell);
-    if (sprite) {
-      ctx.drawImage(sprite, x, y, layout.cellSize, layout.cellSize);
-    }
-  }
+  syncGridDOM();
 }
 
 function renderOverlay() {
