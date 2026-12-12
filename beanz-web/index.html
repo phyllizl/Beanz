@@ -97,6 +97,19 @@ function continueFromAd() {
   startTimer();
 }
 
+function checkRevisitReward() {
+  if (!MiniGame.canUse('getRevisitMissionReward')) return;
+  TTMinis.game.getRevisitMissionReward({
+    success: function(res) {
+      if (res.canReceiveReward) {
+        gameState.score += 10;
+        TTMinis.game.reportMissionRewardGranted();
+      }
+    },
+    fail: function() {},
+  });
+}
+
 // ── Canvas Setup ──────────────────────────────────────────────
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -634,6 +647,14 @@ function gameLoop() {
 // ── Boot ──────────────────────────────────────────────────────
 loadAssets().then(function(loaded) {
   assets = loaded;
+  MiniGame.onHide(function() {
+    if (gameState.phase === 'playing') clearTimers();
+  });
+  MiniGame.onShow(function() {
+    if (gameState.phase === 'playing') startTimer();
+    checkRevisitReward();
+  });
+  checkRevisitReward();
   gameLoop();
 });
 </script>
