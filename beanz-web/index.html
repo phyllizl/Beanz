@@ -48,10 +48,15 @@
     pointer-events: none;
     transition: opacity 0.15s;
   }
+  @keyframes bean-bounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-4px) scale(1.05); }
+  }
   #grid-container img {
     position: absolute;
     display: block;
     pointer-events: none;
+    animation: bean-bounce 0.6s ease-in-out infinite;
   }
 </style>
 </head>
@@ -420,6 +425,7 @@ function syncGridDOM() {
 
   while (gridImgs.length < total) {
     var img = document.createElement('img');
+    img.style.animationDelay = '-' + (Math.random() * 600 | 0) + 'ms';
     gridContainer.appendChild(img);
     gridImgs.push(img);
   }
@@ -439,6 +445,7 @@ function syncGridDOM() {
       el.src = url;
       el._lastSrc = url;
     }
+    el.style.animationPlayState = cell.tapped ? 'paused' : 'running';
 
     var px = layout.offsetX + col * layout.cellSize;
     var py = layout.offsetY + row * layout.cellSize;
