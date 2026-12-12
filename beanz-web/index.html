@@ -158,7 +158,7 @@ const ASSET_MAP = {
   magicTapped: 'assets/star.png',
 };
 
-let assets = {};
+var assets = {};
 
 function drawText(text, y, size, color) {
   ctx.fillStyle = color || '#FFFF00';
@@ -205,9 +205,99 @@ function loadAssets() {
   });
 }
 
+// ── Renderer ──────────────────────────────────────────────────
+function getGridLayout() {
+  var w = Math.min(window.innerWidth, 500);
+  var gridSize = getWaveConfig(gameState.wave).gridSize;
+  var gridPx = Math.min(w - 32, 500);
+  var cellSize = gridPx / gridSize;
+  var offsetX = (w - gridPx) / 2;
+  var offsetY = 120;
+  return { offsetX: offsetX, offsetY: offsetY, cellSize: cellSize, gridPx: gridPx };
+}
+
+function getSpriteForCell(cell) {
+  if (cell.tapped) {
+    if (cell.type === 'green') return assets.greenTapped;
+    if (cell.type === 'red') return assets.redTapped;
+    if (cell.type === 'magic') return assets.magicTapped;
+  }
+  return assets[cell.type];
+}
+
+function renderHUD() {
+  var w = Math.min(window.innerWidth, 500);
+  var needed = Math.ceil(gameState.totalGreens * GREEN_THRESHOLD);
+  var met = gameState.greensTapped >= needed;
+
+  ctx.fillStyle = '#FFFF00';
+  ctx.font = 'bold 36px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('BEANZ', w / 2, 40);
+
+  if (gameState.phase === 'playing') {
+    ctx.fillStyle = '#FFFF00';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('WAVE ' + gameState.wave, 16, 70);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 40px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('' + gameState.timeLeft, w / 2, 100);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('SCORE: ' + gameState.score, w - 16, 70);
+
+    ctx.fillStyle = met ? '#00FF00' : '#FF6666';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(gameState.greensTapped + '/' + needed + ' GREENS', w / 2, 115);
+  }
+}
+
+function renderGrid() {
+  var layout = getGridLayout();
+  var gridSize = getWaveConfig(gameState.wave).gridSize;
+
+  for (var i = 0; i < gameState.grid.length; i++) {
+    var cell = gameState.grid[i];
+    var row = Math.floor(i / gridSize);
+    var col = i % gridSize;
+    var x = layout.offsetX + col * layout.cellSize;
+    var y = layout.offsetY + row * layout.cellSize;
+    var sprite = getSpriteForCell(cell);
+    if (sprite) {
+      ctx.drawImage(sprite, x, y, layout.cellSize, layout.cellSize);
+    }
+  }
+}
+
+function render() {
+  var w = Math.min(window.innerWidth, 500);
+  var h = window.innerHeight;
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, w, h);
+
+  renderHUD();
+
+  if (gameState.grid.length > 0) {
+    renderGrid();
+  }
+}
+
+function gameLoop() {
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
 // ── Boot ──────────────────────────────────────────────────────
 loadAssets().then(function(loaded) {
   assets = loaded;
+  gameLoop();
 });
 </script>
 </body>
