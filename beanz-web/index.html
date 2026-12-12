@@ -68,10 +68,19 @@
 <script>
 // ── TikTok SDK Hooks ──────────────────────────────────────────
 var TIKTOK = {
-  ready: function() { /* Replace: window.TikTokPlayable.ready() */ },
-  gameStart: function() { /* Replace: report game start event */ },
-  gameOver: function(score, wave) { /* Replace: report score for sharing */ },
-  getUser: function() { return null; /* Replace: return TikTok user identity */ },
+  ready: function() {
+    if (window.TikTokPlayable) window.TikTokPlayable.ready();
+  },
+  gameStart: function() {
+    if (window.TikTokPlayable) window.TikTokPlayable.reportGameStart();
+  },
+  gameOver: function(score, wave) {
+    if (window.TikTokPlayable) window.TikTokPlayable.reportGameOver({ score: score });
+  },
+  getUser: function() {
+    if (window.TikTokPlayable) return window.TikTokPlayable.getUserInfo();
+    return null;
+  },
 };
 
 // ── Canvas Setup ──────────────────────────────────────────────
