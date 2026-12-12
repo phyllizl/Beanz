@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Beanz</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #000;
+    overflow: hidden;
+    touch-action: none;
+    display: flex;
+    justify-content: center;
+    width: 100vw;
+    height: 100vh;
+  }
+  canvas {
+    display: block;
+    max-width: 500px;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ── Canvas Setup ──────────────────────────────────────────────
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.min(window.innerWidth, 500);
+  const h = window.innerHeight;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+// ── Asset Loader ──────────────────────────────────────────────
+const ASSET_MAP = {
+  green:       'assets/greenbean_bounce.gif',
+  red:         'assets/redbean_bounce.gif',
+  magic:       'assets/magicbean.png',
+  greenTapped: 'assets/sprout.png',
+  redTapped:   'assets/monster.png',
+  magicTapped: 'assets/star.png',
+};
+
+let assets = {};
+
+function drawText(text, y, size, color) {
+  ctx.fillStyle = color || '#FFFF00';
+  ctx.font = 'bold ' + (size || 36) + 'px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const w = Math.min(window.innerWidth, 500);
+  const h = window.innerHeight;
+  ctx.fillText(text, w / 2, y || h / 2);
+}
+
+function loadAssets() {
+  const w = Math.min(window.innerWidth, 500);
+  const h = window.innerHeight;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, w, h);
+  drawText('LOADING...', h / 2, 36, '#FFFF00');
+
+  const entries = Object.entries(ASSET_MAP);
+  let loaded = 0;
+
+  return new Promise(function(resolve) {
+    const result = {};
+    entries.forEach(function(entry) {
+      const key = entry[0];
+      const src = entry[1];
+      const img = new Image();
+      img.onload = function() {
+        result[key] = img;
+        loaded++;
+        if (loaded === entries.length) {
+          console.log('Assets loaded:', Object.keys(result));
+          ctx.fillStyle = '#000';
+          ctx.fillRect(0, 0, w, h);
+          drawText('READY', h / 2, 36, '#00FF00');
+          resolve(result);
+        }
+      };
+      img.onerror = function() {
+        console.error('Failed to load asset:', key, src);
+      };
+      img.src = src;
+    });
+  });
+}
+
+// ── Boot ──────────────────────────────────────────────────────
+loadAssets().then(function(loaded) {
+  assets = loaded;
+});
+</script>
+</body>
+</html>
